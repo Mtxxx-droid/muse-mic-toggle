@@ -1,0 +1,102 @@
+# muse-mic-toggle
+
+**轻点右 Shift，一键开关麦。** 为在 Mac 上用语音跟 AI 助手聊天的人做的物理麦克风开关。
+
+**Tap the right Shift key to mute/unmute your mic.** A physical mic switch for voice chats with AI assistants on macOS.
+
+> 非 Meta 官方项目，与 Meta 无关。Unofficial project, not affiliated with Meta.
+
+---
+
+## 这是什么 / What is this
+
+跟 Muse（或任何语音 AI 助手）语音聊天时，总有想让它「听不见」的瞬间：旁边有人跟你说话、要咳嗽、要说一句私事。找按钮太慢，组合键要想。
+
+muse-mic-toggle 的解法是：**轻点一下右 Shift** —— 麦克风立刻关闭，菜单栏出现红点「● Mic Off」；再点一下，恢复到关闭前的原音量，菜单栏变绿点「● Mic On」。手不离键盘，一下就完。
+
+它在系统层面工作（调的是 macOS 系统输入音量），所以**与用哪个 AI 无关**：Muse、ChatGPT、Gemini 或任何语音应用都能用。默认配置是「仅当 Muse 运行时生效」，这个门控可以在配置里改成任意应用，或直接关掉。
+
+When voice-chatting with Muse (or any AI assistant), there are moments you want it *not* to hear: someone talks to you, you cough, you say something private. muse-mic-toggle makes that a single tap on the **right Shift key**: the mic mutes instantly with a red "● Mic Off" menu bar indicator; tap again and your previous volume is restored with a green "● Mic On". It works at the system level (macOS input volume), so it is **not tied to any specific AI app**. By default the toggle only fires while Muse is running; the gate app is configurable, or can be disabled entirely.
+
+## 功能 / Features
+
+- 轻点右 Shift 开关麦：按下到松开小于 0.4 秒、且期间没按其他键才触发
+- **正常打字完全不受影响**：按住 Shift 打字、Shift+字母、组合键都不会误触
+- 菜单栏常驻状态指示：绿点 Mic On / 红点 Mic Off，每 2 秒自检刷新
+- 关麦前自动保存原音量，开麦时精确恢复（不是粗暴拉满）
+- 自带看门狗：macOS 偶尔会停用按键监听，每 5 秒自检并自动恢复
+- 默认仅当 Muse 运行时生效（可配置：改应用名或关闭门控）
+
+- Solo right-Shift tap toggles the mic (press-to-release < 0.4s, no other key in between)
+- **Normal typing is never affected**: holding Shift, Shift+letters, and shortcuts don't trigger it
+- Always-visible menu bar indicator (green Mic On / red Mic Off), refreshed every 2s
+- Restores your exact previous input volume on unmute
+- Watchdog revives the key listeners if macOS disables them (checks every 5s)
+- Gated to Muse by default; configurable to any app, or no gate
+
+## 快速安装 / Quick install
+
+```bash
+git clone https://github.com/Mtxxx-droid/muse-mic-toggle.git
+cd muse-mic-toggle
+./install.sh
+```
+
+安装脚本会自动：
+
+1. 安装 Hammerspoon（有 Homebrew 用 brew 装；没有则下载官方 1.1.1 安装包）
+2. 把本项目配置装进 `~/.hammerspoon`（你原有的 Hammerspoon 配置只会多一段带标记的托管代码，改前自动备份，绝不覆盖）
+3. 把 Hammerspoon 设为开机自启并启动它
+4. 打开系统「辅助功能」设置页
+
+**最后一步必须你本人点**：在 系统设置 > 隐私与安全性 > 辅助功能 里，确认 Hammerspoon 已勾选。监听键盘需要这个授权，macOS 规定任何软件都不能替你完成——谁宣传「全自动零点击」都是不老实。授权后重载一次 Hammerspoon 配置即可使用。
+
+卸载：`./uninstall.sh`，只移除本项目的托管段和文件，不动你的其他 Hammerspoon 配置。
+
+The installer sets up Hammerspoon and this config for you. One step is yours by macOS design: grant Hammerspoon **Accessibility** permission in System Settings > Privacy & Security > Accessibility. No software can grant it programmatically.
+
+## 使用 / Usage
+
+- 轻点**右 Shift** 一下：关麦；再点一下：开麦（恢复原音量）
+- 看菜单栏：绿点 = 麦开，红点 = 麦关
+- 改门控应用：编辑 `~/.hammerspoon/muse-mic-toggle.lua` 顶部的 `GATE_APP`（填应用进程名；填 `""` 表示不门控），然后重载 Hammerspoon 配置
+
+## 工作原理 / How it works
+
+- Hammerspoon 的 `hs.eventtap` 监听右 Shift（keycode 60）的按下/松开和期间的其他按键，用「短按 + 无夹带键」判定一次点按
+- 触发后运行一个 AppleScript：先读系统输入音量，>0 就存下来再置 0；=0 就读回存值恢复（存值异常时兜底 100）
+- 菜单栏指示直接读默认输入设备的实时音量，所以在别处改音量它也能跟上
+- 看门狗定时检查三个 eventtap 的 `isEnabled()`，被系统停用的自动重新启动
+
+## 开发故事 / How it was built
+
+这个小工具是 2026 年 12 月 9 日一晚上、在真实使用中迭代出来的，每一步都是被实际问题推出来的：
+
+1. 最初想用 F9 或组合键，用户否了——聊天时低头找键、想组合键都太慢。最后定下**右 Shift 单点**：它就在小指边上，而且单独点按不承载任何打字功能。
+2. 第一版能开关了，但**看不见状态**——不知道麦到底是开是关，不敢说话。于是加了菜单栏红绿点指示。
+3. 用着用着右 Shift 突然没反应：进程活着、定时器活着，是 macOS 把 eventtap 监听停用了。于是加了**看门狗**，每 5 秒自检自愈。
+4. 指示还遇到过被挤到菜单栏隐藏区的问题——图标太多时它会看不见，这条写进了下面的已知限制，不藏着。
+
+Built in one evening of real use (2026-12-09): F9/combo keys were rejected as too slow mid-conversation in favor of a right-Shift tap; the menu bar indicator exists because the first version gave no visible state; the watchdog exists because macOS silently disabled the event tap once and the toggle "just stopped working".
+
+## 已知限制 / Known limitations
+
+- 关的是 **macOS 系统输入音量**，生效期间对**所有应用**生效，不只目标 AI 应用
+- 只对「输入音量可由软件控制」的设备有效；某些专业声卡把增益锁在硬件上，软件置零无效，这类设备请用其硬件静音
+- 菜单栏图标过多时，指示可能被 macOS 挤进隐藏区，需要点开菜单栏溢出区才能看到——保持菜单栏清爽可缓解
+- 仅 macOS；触发键目前固定为右 Shift（可在 Lua 里改 keycode）
+
+- It mutes the **system** input volume, so all apps are muted, not just the AI app
+- Only works with devices whose input volume is software-controllable; pro interfaces with hardware-locked gain need their hardware mute
+- On a crowded menu bar, macOS may push the indicator into the hidden overflow area
+- macOS only; the trigger key is fixed to right Shift (change the keycode in the Lua file)
+
+## 隐私 / Privacy
+
+不联网、不录音、不上传任何数据。只监听一个键的按下与松开，不记录任何按键内容。状态与日志文件只写在本机 `~/.muse-mic-toggle/`。
+
+No network, no audio recording, no telemetry. It listens to one key's down/up events only and never logs key contents.
+
+## License
+
+MIT © 2026 Mtxxx-droid
