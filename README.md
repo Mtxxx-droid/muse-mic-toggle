@@ -1,4 +1,4 @@
-# muse-mic-toggle
+# 右Shift开关麦（muse-mic-toggle）
 
 **轻点右 Shift，一键开关麦。** 为在 Mac 上用语音跟 AI 助手聊天的人做的物理麦克风开关。
 
