@@ -79,6 +79,46 @@ The installer sets up Hammerspoon and this config for you. One step is yours by 
 
 Built in one evening of real use (2026-12-09): F9/combo keys were rejected as too slow mid-conversation in favor of a right-Shift tap; the menu bar indicator exists because the first version gave no visible state; the watchdog exists because macOS silently disabled the event tap once and the toggle "just stopped working".
 
+## 经验泛化：这套办法还能用在哪 / Generalizing the pattern
+
+本项目不只是一个开关麦工具，更是一个可迁移的模式。把经验抽成四段，换个场景照样成立：
+
+### 1. 原理 / Principle
+
+- **复用一个「闲置手势」**：单独点按修饰键不承载任何打字功能，于是把这个空位变成物理开关——不用找键、不用记组合键，手不离键盘。
+- **用判定规则区分意图与日常输入**：短按（<0.4 秒）+ 期间无夹带键，才算一次有意点按；按住、组合、打字一律不触发。开关的可靠性来自判定，不来自按键本身。
+- **在系统层切换状态，而非应用层**：调的是系统输入音量，所以对任何应用都成立，不被某一个应用的快捷键绑死。
+- **保存—置零—恢复，而非粗暴开关**：关之前存下原值，开时精确恢复；开关不该破坏用户原来的设置。
+- **状态必须可见、监听必须自愈**：红绿点指示解决「不知道现在是开是关」；看门狗自检解决「监听被系统悄悄停用」——无反馈、无自愈的开关，迟早变成不敢用的开关。
+- **用上下文门控缩小误触面**：默认仅目标应用运行时生效，开关只在需要它的场景里活着。
+
+### 2. 场景族 / Scenario family
+
+同一原理覆盖一整族「需要瞬间切换、且要确知当前状态」的开关：麦克风静音（本项目）、摄像头/屏幕共享开关、勿扰/专注模式、听写与录音启停、播放暂停、演示模式（隐藏通知与桌面）、隐私遮蔽（一键隐藏敏感窗口）、灯光等智能家居开关。共同点：切换频繁、时机敏感、误触或状态不明都有代价。
+
+### 3. 路径变体 / Path variants
+
+每一项都可以替换，原理不变：
+
+- **触发载体**：右 Shift（本项目）；或 Caps Lock、Fn、鼠标侧键、脚踏开关、桌面小按钮——选「手边闲置、单独动作无其他含义」的那个。
+- **判定方式**：短按无夹带（本项目）；或双击、长按——长按适合防误触，双击适合与单击功能共存。
+- **执行层**：系统音量（本项目）；或应用快捷键、AppleScript、快捷指令（Shortcuts）、设备 API——层越低，覆盖面越广；层越高，控制越精确。
+- **状态反馈**：菜单栏指示（本项目）；或提示音、实体灯、屏幕角标——反馈通道要选用户当时真能感知到的。
+- **门控条件**：指定应用运行中（本项目）；或会议进行中、特定时段、无门控全时生效。
+
+### 4. 失效边界 / Failure boundaries
+
+这些情况下别用这套模式，或必须先补强：
+
+- **状态被硬件锁死**：增益锁在硬件上的专业声卡，软件置零无效——执行层够不着状态时，开关只是个摆设，须改走硬件控制。
+- **需要分应用精确控制**：系统层开关对所有应用一刀切；只想静音某一个应用时，要下沉到应用层。
+- **触发手势与日常习惯冲突**：触发键被其他软件占用、或用户打字习惯会频繁单独点按它，误触率会高到不可用——换载体，别调阈值硬撑。
+- **权限与监听不可靠且无自愈**：辅助功能授权被收回、监听被系统停用时开关会静默失效；没有看门狗和可见状态，用户会以为「关了」其实没关——隐私场景下这是最危险的失效。
+- **误触代价不可逆**：发送、删除、付款这类动作不该用单键无确认触发；本模式只适合可逆、低代价的二值状态切换。
+- **状态指示看不见**：指示被菜单栏隐藏区吞掉时等于没有反馈；反馈通道被遮挡的场景要换通道（如声音或实体灯）。
+
+In short: reuse an idle gesture (a solo modifier tap carries no typing meaning), separate intent from everyday input with a strict tap rule, toggle state at the system layer, save-and-restore instead of clobbering, make state visible, self-heal the listener, and gate by context. The same pattern fits camera/screen-share toggles, Do Not Disturb, dictation, presentation mode, and privacy blanking — and it fails when state is hardware-locked, per-app precision is required, the gesture collides with typing habits, permissions/listener death goes unnoticed, the action is irreversible, or the state indicator can't be seen.
+
 ## 已知限制 / Known limitations
 
 - 关的是 **macOS 系统输入音量**，生效期间对**所有应用**生效，不只目标 AI 应用
