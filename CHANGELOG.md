@@ -1,5 +1,13 @@
 # Changelog
 
+## 未发布 / Unreleased — 2026-12-11（文档）
+
+- README 新增「排障 / Troubleshooting」：点按没反应、看不到指示、红绿点对不上时按顺序自查（门控应用、Hammerspoon 进程、辅助功能授权、`taps-state.txt` / `indicator-state.txt` / `watchdog.log`）
+- 经验泛化「原理」补一条：验收要在用户看得见的那一面做，日志正常不等于指示可见
+
+- README: new Troubleshooting section (gate app, Hammerspoon process, Accessibility permission, state files under `~/.muse-mic-toggle/`)
+- Generalizing-the-pattern: verify state feedback where the user actually looks; a correct log file is not a visible indicator
+
 ## v0.1.0 — 2026-12-09
 
 首个公开版本 / First public release.

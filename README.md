@@ -91,6 +91,7 @@ Built in one evening of real use (2026-12-09): F9/combo keys were rejected as to
 - **保存—置零—恢复，而非粗暴开关**：关之前存下原值，开时精确恢复；开关不该破坏用户原来的设置。
 - **状态必须可见、监听必须自愈**：红绿点指示解决「不知道现在是开是关」；看门狗自检解决「监听被系统悄悄停用」——无反馈、无自愈的开关，迟早变成不敢用的开关。
 - **用上下文门控缩小误触面**：默认仅目标应用运行时生效，开关只在需要它的场景里活着。
+- **验收要在用户看得见的那一面做**：日志与状态文件说「正常」，只证明程序自认为正常；指示若被菜单栏隐藏区吞掉，用户那一面等于没装。状态反馈的验收标准是用户一眼能看到，不是后台文件写对了——真实使用中就出现过日志一切正常、用户却找不到指示的情况。
 
 ### 2. 场景族 / Scenario family
 
@@ -118,6 +119,29 @@ Built in one evening of real use (2026-12-09): F9/combo keys were rejected as to
 - **状态指示看不见**：指示被菜单栏隐藏区吞掉时等于没有反馈；反馈通道被遮挡的场景要换通道（如声音或实体灯）。
 
 In short: reuse an idle gesture (a solo modifier tap carries no typing meaning), separate intent from everyday input with a strict tap rule, toggle state at the system layer, save-and-restore instead of clobbering, make state visible, self-heal the listener, and gate by context. The same pattern fits camera/screen-share toggles, Do Not Disturb, dictation, presentation mode, and privacy blanking — and it fails when state is hardware-locked, per-app precision is required, the gesture collides with typing habits, permissions/listener death goes unnoticed, the action is irreversible, or the state indicator can't be seen.
+
+## 排障 / Troubleshooting
+
+按顺序查，先查最常见、最便宜的，不要一上来重装：
+
+**点右 Shift 没反应**
+
+1. 门控应用在运行吗？默认只有 Muse 运行时才触发（`GATE_APP`，见上「使用」）；目标应用没开时点按无反应是设计如此，不是坏了。
+2. Hammerspoon 在运行吗？菜单栏或活动监视器里确认进程活着；没活就启动它。
+3. 辅助功能授权还在吗？系统设置 > 隐私与安全性 > 辅助功能，确认 Hammerspoon 已勾选；系统升级或重装后授权可能被收回。
+4. 看监听自检文件 `~/.muse-mic-toggle/taps-state.txt`：时间戳应在最近几秒内（看门狗每 5 秒刷新一次），且三个 tap 都应为 `true`。时间戳停住 = Hammerspoon 配置没在跑，重载一次配置；某个 tap 反复变 `false`，看同目录 `watchdog.log` 的重启记录。
+
+**看不到菜单栏红绿点**
+
+1. 先点开菜单栏的溢出/隐藏区找找——图标太多时 macOS 会把指示挤进去，程序一切正常、只是你看不见（真实使用中发生过）。
+2. 看 `~/.muse-mic-toggle/indicator-state.txt`：`inbar=true` 说明指示确实在菜单栏里，是被挤到隐藏区了；清理或隐藏几个不常用的菜单栏图标腾位，可尝试按住 Command 拖动图标调序。
+3. `inbar=false` 或文件时间戳不刷新（正常每 2 秒刷新）：重载 Hammerspoon 配置，再回头查上面「没反应」的第 2、3 步。
+
+**红绿点与实际状态对不上**
+
+指示读的是**默认输入设备**的实时音量（见 `indicator-state.txt` 里的 `vol=`）。刚切换过耳机/声卡时，先确认系统默认输入设备是不是你以为的那台；增益锁在硬件上的专业声卡软件置零无效，指示会一直显示开——这类设备请用硬件静音，见「已知限制」。
+
+In short: if a tap does nothing, check the gate app is running, Hammerspoon is alive, Accessibility permission is still granted, then read `~/.muse-mic-toggle/taps-state.txt` (fresh timestamp, all taps `true`). If you can't see the indicator, check the menu bar overflow area first and `indicator-state.txt` (`inbar=true` means it exists but is hidden). If the color looks wrong, the indicator follows the default input device's volume — check which device is default, and remember hardware-locked interfaces can't be muted in software.
 
 ## 已知限制 / Known limitations
 
