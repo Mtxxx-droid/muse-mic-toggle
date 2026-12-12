@@ -92,6 +92,7 @@ Built in one evening of real use (2026-12-09): F9/combo keys were rejected as to
 - **状态必须可见、监听必须自愈**：红绿点指示解决「不知道现在是开是关」；看门狗自检解决「监听被系统悄悄停用」——无反馈、无自愈的开关，迟早变成不敢用的开关。
 - **用上下文门控缩小误触面**：默认仅目标应用运行时生效，开关只在需要它的场景里活着。
 - **验收要在用户看得见的那一面做**：日志与状态文件说「正常」，只证明程序自认为正常；指示若被菜单栏隐藏区吞掉，用户那一面等于没装。状态反馈的验收标准是用户一眼能看到，不是后台文件写对了——真实使用中就出现过日志一切正常、用户却找不到指示的情况。
+- **状态权威只能有一个，异步回送只是过去的快照**：切换判定与状态指示必须认同一个权威。本项目的指示直接读设备实时音量，设备即权威，在别处改音量也能跟上；反过来，若切换判定去读一份由设备异步回送写成的缓存状态文件，迟到的旧回送会把刚切换的新状态盖回旧值，下一次点按便误判当前状态，表现为「连按一直显示开、不交替」（同族开关控制的真实故障）。修法：状态文件只在启动同步时采纳一次，之后以本地状态为准；或给回送带版本号/时间戳、只接受更新的；或回送只作校验、不作权威。
 
 ### 2. 场景族 / Scenario family
 
@@ -117,8 +118,9 @@ Built in one evening of real use (2026-12-09): F9/combo keys were rejected as to
 - **权限与监听不可靠且无自愈**：辅助功能授权被收回、监听被系统停用时开关会静默失效；没有看门狗和可见状态，用户会以为「关了」其实没关——隐私场景下这是最危险的失效。
 - **误触代价不可逆**：发送、删除、付款这类动作不该用单键无确认触发；本模式只适合可逆、低代价的二值状态切换。
 - **状态指示看不见**：指示被菜单栏隐藏区吞掉时等于没有反馈；反馈通道被遮挡的场景要换通道（如声音或实体灯）。
+- **状态双权威、异步回送覆盖新状态**：本地切换与设备/服务端异步回送同时写状态时，旧快照覆盖新状态必然回跳，开关会不交替；状态可能被外部改动（如手动在设备面板上改）时，纯本地为准又会与真实脱节，须在重启/重新同步时校准，或检测到外部改动信号时重新采纳。
 
-In short: reuse an idle gesture (a solo modifier tap carries no typing meaning), separate intent from everyday input with a strict tap rule, toggle state at the system layer, save-and-restore instead of clobbering, make state visible, self-heal the listener, and gate by context. The same pattern fits camera/screen-share toggles, Do Not Disturb, dictation, presentation mode, and privacy blanking — and it fails when state is hardware-locked, per-app precision is required, the gesture collides with typing habits, permissions/listener death goes unnoticed, the action is irreversible, or the state indicator can't be seen.
+In short: reuse an idle gesture (a solo modifier tap carries no typing meaning), separate intent from everyday input with a strict tap rule, toggle state at the system layer, save-and-restore instead of clobbering, make state visible, self-heal the listener, and gate by context. The same pattern fits camera/screen-share toggles, Do Not Disturb, dictation, presentation mode, and privacy blanking — and it fails when state is hardware-locked, per-app precision is required, the gesture collides with typing habits, permissions/listener death goes unnoticed, the action is irreversible, or the state indicator can't be seen, or two competing sources of state let a stale async echo overwrite a fresh toggle so it stops alternating (keep one state authority: sync once at startup, then trust local state, or accept only newer versioned echoes).
 
 ## 排障 / Troubleshooting
 

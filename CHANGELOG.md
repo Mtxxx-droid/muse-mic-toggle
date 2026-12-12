@@ -1,5 +1,11 @@
 # Changelog
 
+## 未发布 / Unreleased — 2026-12-13（文档）
+
+- 经验泛化补「状态权威只能有一个」：异步回送是过去的快照，迟到旧回送盖回新状态会让开关连按不交替；本项目以设备实时音量为权威，缓存状态文件只宜启动同步一次、或带版本只接受更新的回送。失效边界同步补「状态双权威」一条
+
+- Generalizing-the-pattern: one state authority only — a stale async echo overwriting a fresh toggle makes it stop alternating; sync cached state once at startup, or accept only newer versioned echoes. Matching failure-boundary entry added
+
 ## 未发布 / Unreleased — 2026-12-11（文档）
 
 - README 新增「排障 / Troubleshooting」：点按没反应、看不到指示、红绿点对不上时按顺序自查（门控应用、Hammerspoon 进程、辅助功能授权、`taps-state.txt` / `indicator-state.txt` / `watchdog.log`）
