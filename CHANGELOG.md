@@ -1,5 +1,11 @@
 # Changelog
 
+## 未发布 / Unreleased — 2026-12-17（文档）
+
+- 经验泛化失效边界补「宿主进程整体退出、看门狗同死」：监听、指示、看门狗同住一个宿主进程时，宿主退出三者一起静默停摆，进程内自愈救不了自己；机器在线不等于监听活着，判活看外部心跳/状态文件时间戳，恢复靠外部重开宿主应用。排障第 2 步同步补明
+
+- Generalizing-the-pattern failure boundaries: when listener, indicator and watchdog share one host process, the host exiting kills all three silently and in-process self-healing cannot revive itself; a machine being online does not prove the listener is alive — judge by external heartbeat/state-file timestamps and relaunch the host app. Troubleshooting step 2 updated to match
+
 ## 未发布 / Unreleased — 2026-12-13（文档）
 
 - 经验泛化补「状态权威只能有一个」：异步回送是过去的快照，迟到旧回送盖回新状态会让开关连按不交替；本项目以设备实时音量为权威，缓存状态文件只宜启动同步一次、或带版本只接受更新的回送。失效边界同步补「状态双权威」一条

@@ -116,6 +116,7 @@ Built in one evening of real use (2026-12-09): F9/combo keys were rejected as to
 - **需要分应用精确控制**：系统层开关对所有应用一刀切；只想静音某一个应用时，要下沉到应用层。
 - **触发手势与日常习惯冲突**：触发键被其他软件占用、或用户打字习惯会频繁单独点按它，误触率会高到不可用——换载体，别调阈值硬撑。
 - **权限与监听不可靠且无自愈**：辅助功能授权被收回、监听被系统停用时开关会静默失效；没有看门狗和可见状态，用户会以为「关了」其实没关——隐私场景下这是最危险的失效。
+- **宿主进程整体退出、看门狗同死**：监听、指示与看门狗同住一个宿主进程（如 Hammerspoon）时，宿主退出会让三者一起静默停摆，进程内自愈救不了自己；机器在线不等于监听活着，判活要看外部可读的心跳或状态文件时间戳是否新鲜，恢复靠外部重开宿主应用（真实发生过：宿主停摆约一小时，同住功能全停，外部重开后积压才被消费）。
 - **误触代价不可逆**：发送、删除、付款这类动作不该用单键无确认触发；本模式只适合可逆、低代价的二值状态切换。
 - **状态指示看不见**：指示被菜单栏隐藏区吞掉时等于没有反馈；反馈通道被遮挡的场景要换通道（如声音或实体灯）。
 - **状态双权威、异步回送覆盖新状态**：本地切换与设备/服务端异步回送同时写状态时，旧快照覆盖新状态必然回跳，开关会不交替；状态可能被外部改动（如手动在设备面板上改）时，纯本地为准又会与真实脱节，须在重启/重新同步时校准，或检测到外部改动信号时重新采纳。
@@ -129,7 +130,7 @@ In short: reuse an idle gesture (a solo modifier tap carries no typing meaning),
 **点右 Shift 没反应**
 
 1. 门控应用在运行吗？默认只有 Muse 运行时才触发（`GATE_APP`，见上「使用」）；目标应用没开时点按无反应是设计如此，不是坏了。
-2. Hammerspoon 在运行吗？菜单栏或活动监视器里确认进程活着；没活就启动它。
+2. Hammerspoon 在运行吗？菜单栏或活动监视器里确认进程活着；没活就启动它。注意看门狗住在 Hammerspoon 进程内，进程整体退出时它不会自己复活，菜单栏红绿点也会一起消失——红绿点不见了先查这一条。
 3. 辅助功能授权还在吗？系统设置 > 隐私与安全性 > 辅助功能，确认 Hammerspoon 已勾选；系统升级或重装后授权可能被收回。
 4. 看监听自检文件 `~/.muse-mic-toggle/taps-state.txt`：时间戳应在最近几秒内（看门狗每 5 秒刷新一次），且三个 tap 都应为 `true`。时间戳停住 = Hammerspoon 配置没在跑，重载一次配置；某个 tap 反复变 `false`，看同目录 `watchdog.log` 的重启记录。
 
@@ -143,7 +144,7 @@ In short: reuse an idle gesture (a solo modifier tap carries no typing meaning),
 
 指示读的是**默认输入设备**的实时音量（见 `indicator-state.txt` 里的 `vol=`）。刚切换过耳机/声卡时，先确认系统默认输入设备是不是你以为的那台；增益锁在硬件上的专业声卡软件置零无效，指示会一直显示开——这类设备请用硬件静音，见「已知限制」。
 
-In short: if a tap does nothing, check the gate app is running, Hammerspoon is alive, Accessibility permission is still granted, then read `~/.muse-mic-toggle/taps-state.txt` (fresh timestamp, all taps `true`). If you can't see the indicator, check the menu bar overflow area first and `indicator-state.txt` (`inbar=true` means it exists but is hidden). If the color looks wrong, the indicator follows the default input device's volume — check which device is default, and remember hardware-locked interfaces can't be muted in software.
+In short: if a tap does nothing, check the gate app is running, Hammerspoon is alive, Accessibility permission is still granted, then read `~/.muse-mic-toggle/taps-state.txt` (fresh timestamp, all taps `true`). If you can't see the indicator, check the menu bar overflow area first and `indicator-state.txt` (`inbar=true` means it exists but is hidden). If the color looks wrong, the indicator follows the default input device's volume — check which device is default, and remember hardware-locked interfaces can't be muted in software. If the indicator vanished entirely, suspect the host process itself: the watchdog lives inside it and cannot revive it, so relaunch the host app — a machine being online does not prove the listener is alive; check heartbeat/state-file timestamps from outside.
 
 ## 已知限制 / Known limitations
 
