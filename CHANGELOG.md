@@ -1,5 +1,11 @@
 # Changelog
 
+## 未发布 / Unreleased — 2026-12-18（文档）
+
+- 经验泛化失效边界补「判活探针本身会假阴性」：单一探针查不到不等于进程死了（实测 `pgrep` 查不到正在运行的 Hammerspoon，`ps`/`lsappinfo`/心跳均证明活着）；判活至少两个独立探针交叉，探针矛盾先怀疑探针、别直接重开宿主。排障第 2 步与英文摘要同步
+
+- Generalizing-the-pattern failure boundaries: a single liveness probe can false-negative (`pgrep` observed missing a running Hammerspoon while `ps`, `lsappinfo` and the heartbeat showed it alive); cross-check with two independent probes and suspect the probe before relaunching the host. Troubleshooting step 2 and the English summary updated to match
+
 ## 未发布 / Unreleased — 2026-12-17（文档）
 
 - 经验泛化失效边界补「宿主进程整体退出、看门狗同死」：监听、指示、看门狗同住一个宿主进程时，宿主退出三者一起静默停摆，进程内自愈救不了自己；机器在线不等于监听活着，判活看外部心跳/状态文件时间戳，恢复靠外部重开宿主应用。排障第 2 步同步补明
